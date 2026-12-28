@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Art of Astrodynamics: GTOC museum</title>
+<meta name="claude:search" content="A virtual museum of spacecraft trajectory design from the Global Trajectory Optimisation Competition. The visitor walks along a dark 3D corridor, looks around, and steps into a framed picture to open a gallery. The GTOC 11 gallery is an interactive 3D view of ten motherships and 293 asteroids building a ring around the Sun over twenty years, with a timeline and three viewpoints. Dark space scenes with teal and orange trajectories; a walk-through exhibition and orbital mechanics visualization.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04060d;--ink:#eef1f7;--mute:#8d97ab;--rule:rgba(255,255,255,.13);--teal:#62e0e6;--orange:#ffb066;--blue:#7fb0ff;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+#veil{position:fixed;inset:0;z-index:50;background:#02030a;opacity:0;pointer-events:none;transition:opacity .36s ease}
+#veil.on{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js"}}
+</script>
+</head>
+<body>
+
+<style>
+#hall{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c-hint{margin:0;font:400 11px/1.5 var(--mono);letter-spacing:.08em;color:var(--mute);text-align:right}
+#c-loading{position:fixed;inset:0;display:grid;place-items:center;font:500 12px/1.6 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center;padding:24px;pointer-events:none}
+.btn.enter{position:fixed;left:50%;bottom:clamp(14px,2.6vw,34px);transform:translateX(-50%);padding:13px 22px;font-size:12px;
+  background:var(--teal);border-color:var(--teal);color:#04121a;box-shadow:0 0 28px rgba(98,224,230,.35)}
+.btn.enter:hover{background:#8cecf0}
+@media (max-width:720px){#c-hint{display:none}.btn.enter{bottom:76px}}
+</style>
+<section id="corridor" class="view">
+  <canvas id="hall" aria-label="A museum corridor with framed pictures of trajectory solutions"></canvas>
+  <header class="hud top">
+    <div>
+      <p class="kicker">GTOC museum<i>/</i>Corridor</p>
+      <h1>The Art of Astrodynamics</h1>
+      <p class="lede">Walk the corridor and step into a picture. Each one opens a solution from the Global Trajectory Optimisation Competition.</p>
+    </div>
+  </header>
+  <footer class="hud bottom">
+    <div class="row">
+      <button class="btn" id="walk-f" aria-label="Walk forward">&#9650; Walk</button>
+      <button class="btn" id="walk-b" aria-label="Walk backward">&#9660; Back</button>
+      <span class="spacer"></span>
+      <p id="c-hint">Walk: W A S D or arrow keys &middot; Look: drag &middot; Click a picture to enter</p>
+    </div>
+  </footer>
+  <button class="btn enter" id="enter" hidden>Enter</button>
+  <div id="c-loading" role="status">Opening the museum&hellip;</div>
+</section>
+
+<section id="gallery" class="view" hidden>
+<style>
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;font:500 11px/1 var(--mono);letter-spacing:.06em;color:rgba(238,241,247,.82);white-space:nowrap;will-change:transform;text-shadow:0 0 5px #04060d,0 0 2px #04060d}
+#labels span.earth{color:var(--blue)}
+#labels span.ship{color:var(--teal)}
+</style>
+<canvas id="scene" aria-label="Three-dimensional view of mothership and asteroid trajectories around the Sun"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<style>
+.hud{position:fixed;left:0;right:0;pointer-events:none;padding:clamp(14px,2.6vw,34px)}
+.hud > *{pointer-events:auto}
+.top{top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;
+  background:linear-gradient(to bottom,rgba(4,6,13,.82),rgba(4,6,13,0))}
+.kicker{margin:0 0 8px;font:500 clamp(10px,1.05vw,13px)/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+.kicker i{font-style:normal;opacity:.6;margin:0 .7em}
+h1{margin:0;font-weight:600;font-size:clamp(26px,4.4vw,60px);line-height:1.02;letter-spacing:-.015em}
+.lede{margin:14px 0 0;max-width:36ch;font-size:clamp(13px,1.15vw,16px);line-height:1.45;color:#c3cad8}
+.legend{text-align:right;flex:none}
+.years{margin:0 0 12px;font:500 clamp(12px,1.3vw,17px)/1 var(--mono);letter-spacing:.14em}
+.legend ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:clamp(12px,1.1vw,15px);color:#c3cad8}
+.legend li{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.sw{order:-1;width:34px;height:2px;border-radius:2px;position:relative}
+.sw::after{content:"";position:absolute;right:-2px;top:-3px;width:8px;height:8px;border-radius:50%;background:inherit}
+.sw.ship{background:var(--teal)} .sw.arc{background:var(--orange)}
+.sw.st{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px rgba(255,220,170,.8)} .sw.st::after{display:none}
+@media (max-width:720px){.lede{display:none}.legend ul{display:none}}
+</style>
+<header class="hud top">
+  <div>
+    <p class="kicker">GTOC 11<i>/</i>Dyson ring<i>/</i>Fleet trajectories</p>
+    <h1>Building a Dyson ring</h1>
+    <p class="lede">Ten motherships fly past 294 asteroids in the main belt. 293 of those asteroids then thrust themselves inward to twelve building stations on a ring 1.05 AU from the Sun.</p>
+  </div>
+  <div class="legend">
+    <p class="years">2121 &ndash; 2141</p>
+    <ul>
+      <li><span class="sw ship"></span>Mothership</li>
+      <li><span class="sw arc"></span>Asteroid transfer</li>
+      <li><span class="sw st"></span>Building station</li>
+    </ul>
+  </div>
+</header>
+
+<style>
+.bottom{bottom:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;background:linear-gradient(to top,rgba(4,6,13,.9) 55%,rgba(4,6,13,0))}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.btn{background:rgba(255,255,255,.05);border:1px solid var(--rule);border-radius:999px;padding:8px 14px;cursor:pointer;
+  font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#d5dbe7;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{background:rgba(255,255,255,.1)}
+.btn:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn[aria-pressed=true]{background:rgba(98,224,230,.16);border-color:var(--teal);color:#fff}
+.btn.play{min-width:84px;background:var(--ink);color:#05070f;border-color:var(--ink)}
+.btn.play:hover{background:#fff}
+.spacer{flex:1}
+.transport{display:flex;align-items:center;gap:14px}
+#time{flex:1;min-width:120px;accent-color:var(--teal);height:22px;cursor:pointer}
+.date{font:500 clamp(13px,1.3vw,17px)/1 var(--mono);letter-spacing:.06em;min-width:13ch;text-align:right;font-variant-numeric:tabular-nums}
+.date small{display:block;margin-top:6px;font-size:10px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+.stats{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 24px;border-top:1px solid var(--rule);padding-top:14px}
+.stats div{min-width:0}
+.stats dt{font:500 10px/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:7px}
+.stats dd{margin:0;font-weight:600;font-size:clamp(18px,2.5vw,34px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats dd small{font:500 .42em/1 var(--mono);letter-spacing:.06em;color:var(--mute);margin-left:.5em}
+.stats dd sup{font-size:.75em;line-height:0}
+.stats .t dd{color:var(--teal)} .stats .o dd{color:var(--orange)}
+#hint{margin:0;font:400 11px/1 var(--mono);letter-spacing:.08em;color:var(--mute)}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#hint,.spacer{display:none}
+  .transport{flex-wrap:wrap;gap:10px 12px}.date{order:-1;flex-basis:100%;min-width:0;text-align:left;display:flex;align-items:baseline;gap:12px}.date small{margin:0}
+  .stats dt{letter-spacing:.1em}.btn{padding:8px 12px;letter-spacing:.09em}}
+@media (max-height:520px){.stats{display:none}}
+</style>
+<footer class="hud bottom">
+  <div class="row">
+    <button class="btn" id="back">&lsaquo; Corridor</button>
+    <button class="btn" id="v-over" aria-pressed="true">Overview</button>
+    <button class="btn" id="v-sun" aria-pressed="false">From the Sun</button>
+    <button class="btn" id="v-ride" aria-pressed="false">Ride a mothership</button>
+    <span class="spacer"></span>
+    <p id="hint">Drag to rotate &middot; scroll to zoom</p>
+    <button class="btn" id="vr" hidden>Enter VR</button>
+    <button class="btn" id="full">Full screen</button>
+  </div>
+  <div class="transport">
+    <button class="btn play" id="play">Pause</button>
+    <button class="btn" id="speed" aria-label="Playback speed">1&times;</button>
+    <input id="time" type="range" min="0" max="7305" step="1" value="0" aria-label="Mission time">
+    <div class="date"><span id="date">01 Jan 2121</span><small id="year">Year 0.0 of 20</small></div>
+  </div>
+  <dl class="stats">
+    <div class="t"><dt>Flybys</dt><dd><span id="s-fly">0</span><small>of 294</small></dd></div>
+    <div class="o"><dt>Asteroids in transit</dt><dd id="s-tr">0</dd></div>
+    <div><dt>Delivered to the ring</dt><dd><span id="s-del">0</span><small>of 293</small></dd></div>
+    <div><dt>Mass at the ring</dt><dd><span id="s-mass">0.00</span><small>&times;10<sup>15</sup> kg</small></dd></div>
+  </dl>
+</footer>
+
+<style>
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:500 12px/1.6 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center;padding:24px;pointer-events:none}
+</style>
+<div id="loading" role="status">Loading trajectories&hellip;</div>
+
+</section>
+
+<div id="veil"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
