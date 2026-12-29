@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Art of Astrodynamics: GTOC museum</title>
-<meta name="claude:search" content="A virtual museum of spacecraft trajectory design from the Global Trajectory Optimisation Competition. The visitor walks along a dark 3D corridor, looks around, and steps into a framed picture to open a gallery. The GTOC 11 gallery is an interactive 3D view of ten motherships and 293 asteroids building a ring around the Sun over twenty years, with a timeline and three viewpoints. Dark space scenes with teal and orange trajectories; a walk-through exhibition and orbital mechanics visualization.">
+<title>The Art of Astrodynamics</title>
+<meta name="description" content="Explore planetary motion, the GTOC 11 Dyson ring and a studio for orbital art.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -25,6 +25,7 @@ button{font:inherit;color:inherit}
 <body>
 
 <style>
+#corridor nav{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}#corridor nav button.btn{background:#07101edd;border-color:#ffffff55;text-transform:none;letter-spacing:0;padding:9px 12px}#corridor nav button:hover{color:var(--teal)}
 #hall{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #c-hint{margin:0;font:400 11px/1.5 var(--mono);letter-spacing:.08em;color:var(--mute);text-align:right}
 #c-loading{position:fixed;inset:0;display:grid;place-items:center;font:500 12px/1.6 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center;padding:24px;pointer-events:none}
@@ -37,9 +38,14 @@ button{font:inherit;color:inherit}
   <canvas id="hall" aria-label="A museum corridor with framed pictures of trajectory solutions"></canvas>
   <header class="hud top">
     <div>
-      <p class="kicker">GTOC museum<i>/</i>Corridor</p>
+      <p class="kicker">Virtual museum<i>/</i>Corridor</p>
       <h1>The Art of Astrodynamics</h1>
-      <p class="lede">Walk the corridor and step into a picture. Each one opens a solution from the Global Trajectory Optimisation Competition.</p>
+      <p class="lede">Walk the corridor and step into a picture, or choose a gallery below.</p>
+      <nav aria-label="Galleries">
+        <button class="btn" data-room="nature">Nature</button>
+        <button class="btn" data-room="gtoc11">Engineering</button>
+        <button class="btn" data-room="rose">Possibility</button>
+      </nav>
     </div>
   </header>
   <footer class="hud bottom">
@@ -87,7 +93,7 @@ h1{margin:0;font-weight:600;font-size:clamp(26px,4.4vw,60px);line-height:1.02;le
 </style>
 <header class="hud top">
   <div>
-    <p class="kicker">GTOC 11<i>/</i>Dyson ring<i>/</i>Fleet trajectories</p>
+    <p class="kicker">The Art of Engineering<i>/</i>GTOC 11</p>
     <h1>Building a Dyson ring</h1>
     <p class="lede">Ten motherships fly past 294 asteroids in the main belt. 293 of those asteroids then thrust themselves inward to twelve building stations on a ring 1.05 AU from the Sun.</p>
   </div>

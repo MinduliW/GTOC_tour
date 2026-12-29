@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const W = 5.2, H = 3.8, EYE = 1.62;          // corridor width and height, eye height (metres)
-const FIRST = 6.5, PITCH = 5.5;              // distance to the first picture, spacing between pictures
+const FIRST = 6.5, PITCH = 3.7;              // distance to the first picture, spacing between pictures
 const SANS = '"Space Grotesk", system-ui, sans-serif', MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 function textTexture(w, h, draw) {
@@ -61,22 +61,29 @@ export async function createCorridor({ canvas, exhibits, onEnter, prompt, walkBu
   for (let i = 0; i < exhibits.length; i++) {
     const ex = exhibits[i], side = i % 2 ? 1 : -1;                              // alternate left and right walls
     const z = -(FIRST + PITCH * i), tex = await loadTexture(ex.image);
-    const aspect = tex ? tex.image.width / tex.image.height : 1.44, pw = 2.7, ph = pw / aspect, cy = 1.78;
+    const aspect = tex ? tex.image.width / tex.image.height : 1.44, pw = Math.min(2.7,2.08*aspect), ph = pw / aspect, cy = 1.78;
     const g = new THREE.Group(); g.position.set(side * (W / 2 - 0.01), 0, z); g.rotation.y = -side * Math.PI / 2;   // faces into the corridor
     const frame = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.14, ph + 0.14, 0.07),
       new THREE.MeshStandardMaterial({ color: 0x1a2232, roughness: 0.4, metalness: 0.7, emissive: 0x3ccfd8, emissiveIntensity: 0 }));
     frame.position.set(0, cy, 0.035); g.add(frame);
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial(tex ? { map: tex } : { color: 0x101828 }));
     pic.position.set(0, cy, 0.075); pic.userData.exhibit = ex; g.add(pic); pickables.push(pic);
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw * 0.2), new THREE.MeshBasicMaterial({ transparent: true, map: textTexture(1600, 320, (c, w, h) => {
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.54), new THREE.MeshBasicMaterial({ transparent: true, map: textTexture(1600, 320, (c, w, h) => {
       c.textBaseline = 'alphabetic';
       c.fillStyle = 'rgba(6,9,17,0.9)'; c.beginPath(); c.roundRect(0, 0, w, h, 18); c.fill();   // dark plaque behind the text
       c.translate(44, 0);
       c.fillStyle = '#62e0e6'; c.font = `500 44px ${MONO}`; spaced(c, ex.label.toUpperCase(), 4, 70, 9);
-      c.fillStyle = '#eef1f7'; c.font = `600 104px ${SANS}`; c.fillText(ex.title, 0, 190);
+      c.fillStyle = '#eef1f7'; c.font = `600 104px ${SANS}`; c.fillText(ex.title, 0, 190, 1510);
       c.fillStyle = '#8d97ab'; c.font = `500 34px ${MONO}`; spaced(c, ex.detail.toUpperCase(), 4, 268, 5);
     }) }));
-    label.position.set(0, cy - ph / 2 - 0.12 - pw * 0.1, 0.02); g.add(label);
+    label.position.set(0, cy - ph / 2 - 0.12 - 0.27, 0.02); g.add(label);
+    const heading=new THREE.Mesh(new THREE.PlaneGeometry(2.72,.265),new THREE.MeshBasicMaterial({map:textTexture(1600,156,(c,w,h)=>{
+      c.fillStyle='#111928'; c.fillRect(0,0,w,h);
+      c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff2dc';c.font='500 80px '+SANS;
+      c.fillText(ex.label,w/2,h/2,1510);
+    })}));
+    heading.position.set(0,cy+ph/2+.29,.035);g.add(heading);
+    for(const el of [heading,label]){el.userData.exhibit=ex;pickables.push(el)}
     scene.add(g);
     const spot = new THREE.SpotLight(0xffe9cc, 120, 10, 0.7, 0.85, 1.5);
     spot.position.set(side * (W / 2 - 1.9), H - 0.15, z); spot.target.position.set(side * W / 2, cy + 0.1, z); scene.add(spot, spot.target);
@@ -90,7 +97,7 @@ export async function createCorridor({ canvas, exhibits, onEnter, prompt, walkBu
   // a note on the end wall
   const note = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.55), new THREE.MeshBasicMaterial({ transparent: true, map: textTexture(1440, 180, (c, w) => {
     c.fillStyle = '#aab4c8'; c.font = `500 40px ${MONO}`; c.textBaseline = 'middle';
-    const t = 'MORE GALLERIES ARE IN PREPARATION'; let tw = 0; for (const ch of t) tw += c.measureText(ch).width + 8;
+    const t = 'THE ART OF ASTRODYNAMICS'; let tw = 0; for (const ch of t) tw += c.measureText(ch).width + 8;
     spaced(c, t, (w - tw) / 2, 90, 8);
   }) }));
   note.position.set(0, 1.75, -L + 0.02); scene.add(note);
@@ -168,7 +175,7 @@ export async function createCorridor({ canvas, exhibits, onEnter, prompt, walkBu
   }
   return {
     show() { active = true; resize(); last = performance.now(); renderer.setAnimationLoop(frame); },
-    hide() { active = false; keys.clear(); hold = 0; renderer.setAnimationLoop(null); },
+    hide() { active = false; tween=null;drag=null;keys.clear(); hold = 0; renderer.setAnimationLoop(null); },
     stepBack() { tween = null; step(-0.5, 0); },                               // used when coming back out of a gallery
     standAt(ex) { pos.x = ex.view.x; pos.z = ex.view.z; yaw = ex.view.yaw; pitch = 0.03; },
     goTo, state: () => ({ ...pos, yaw, pitch, busy: !!tween }),
